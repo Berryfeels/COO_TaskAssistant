@@ -53,7 +53,7 @@ async def main_async() -> None:
 
     logging.basicConfig(level=logging.INFO,
                         format="%(asctime)s %(levelname)s %(message)s")
-    from app.audio.mistral_stt import MistralSTT
+    from app.audio.voiceai_stt import VoiceAISTT
     from app.config import settings
     from app.confirm.pending import PendingService
     from app.gateway.onboarding import Onboarding
@@ -69,16 +69,17 @@ async def main_async() -> None:
                           default_list_id=settings.trello_default_list_id)
     llm = MistralLLM(api_key=settings.mistral_api_key,
                      model=settings.mistral_model)
-    stt = MistralSTT(api_key=settings.mistral_api_key,
-                     model=settings.mistral_stt_model)
+    stt = VoiceAISTT(api_key=settings.voiceai_api_key,
+                     model=settings.voiceai_model,
+                     diarize=settings.voiceai_diarize,
+                     prompt=settings.voiceai_prompt or None)
     pending = PendingService(db, settings)
     gateway = SimpleXGateway(settings.simplex_ws_url)
 
     async def transcribe(payload: dict) -> str:
         """Speech-to-text hook for the SimpleX gateway: download the voice
-        file from the CLI, then transcribe it with Mistral (Voxtral). Swap
-        this callable for the chatBHT STT service when it is embedded - the
-        gateway itself does not change. `payload` is the media item:
+        file from the CLI, then transcribe it with VoiceAI (GWDG SAIA,
+        whisper-large-v3). `payload` is the media item:
         {"msgContent": {...}, "file": {"fileId": ..., ...}}."""
         f = payload.get("file") or {}
         file_id = f.get("fileId") or f.get("file_id")

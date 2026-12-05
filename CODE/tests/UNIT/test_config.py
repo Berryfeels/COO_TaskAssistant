@@ -18,7 +18,10 @@ class TestSettings(unittest.TestCase):
         self.assertEqual((s.reminder_quiet_start, s.reminder_quiet_end), (2, 5))
         self.assertEqual(s.simplex_ws_url, "ws://127.0.0.1:5225")
         self.assertEqual(s.mistral_model, "mistral-small-latest")
-        self.assertEqual(s.mistral_stt_model, "voxtral-mini-latest")
+        self.assertEqual(s.voiceai_model, "whisper-large-v3")
+        self.assertTrue(s.voiceai_diarize)
+        self.assertEqual(s.voiceai_api_key, "")
+        self.assertEqual(s.link_to_audio_files, "")
         self.assertEqual(s.trello_board_sandbox_id, "")
 
     def test_env_overrides(self):
@@ -30,7 +33,9 @@ class TestSettings(unittest.TestCase):
                "TRELLO_BOARD_SANDBOX_ID": "sb1",
                "TRELLO_DEFAULT_LIST_ID": "L1", "MISTRAL_API_KEY": "mk",
                "MISTRAL_MODEL": "mistral-large-latest",
-               "MISTRAL_STT_MODEL": "voxtral-small-latest",
+               "VOICEAI": "gwdg-key", "VOICEAI_MODEL": "whisper-large-v2",
+               "VOICEAI_DIARIZE": "false", "VOICEAI_PROMPT": "ctx",
+               "LINKtoAUDIOFILES": "https://ksuite.infomaniak.com/x",
                "SIMPLEX_WS_URL": "ws://10.0.0.1:9999"}
         with mock.patch.dict(os.environ, env, clear=True):
             s = _load()
@@ -47,7 +52,11 @@ class TestSettings(unittest.TestCase):
         self.assertEqual(s.trello_default_list_id, "L1")
         self.assertEqual(s.mistral_api_key, "mk")
         self.assertEqual(s.mistral_model, "mistral-large-latest")
-        self.assertEqual(s.mistral_stt_model, "voxtral-small-latest")
+        self.assertEqual(s.voiceai_api_key, "gwdg-key")
+        self.assertEqual(s.voiceai_model, "whisper-large-v2")
+        self.assertFalse(s.voiceai_diarize)
+        self.assertEqual(s.voiceai_prompt, "ctx")
+        self.assertEqual(s.link_to_audio_files, "https://ksuite.infomaniak.com/x")
         self.assertEqual(s.simplex_ws_url, "ws://10.0.0.1:9999")
 
 
