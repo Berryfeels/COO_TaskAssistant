@@ -1,0 +1,9 @@
+# COO Assistant - Python dependencies for deployment.
+# Install with:  pip install -r requirements.txt
+# Requires Python >= 3.11 (tested on 3.13).
+#
+# System packages NOT installable via pip (install via the OS package manager):
+#   - ffmpeg        (audio format conversion for the VoiceAI speech-to-text filter)
+#   - simplex-chat  (SimpleX Chat CLI with WebSocket API, run with -p 5225)
+
+websockets==17.3   # SimpleX gateway WebSocket client (app/gateway/simplex.py)
