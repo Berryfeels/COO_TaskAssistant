@@ -41,8 +41,3 @@ def resolve_relative(base: datetime | None = None,
         return base + timedelta(days=delta)
 
     raise ValueError(f"unrecognised relative date: {reference!r}")
-
-
-def in_quiet_hours(dt: datetime) -> bool:
-    """True inside the night window (default 02:00-05:00 Berlin)."""
-    return settings.reminder_quiet_start <= dt.hour < settings.reminder_quiet_end

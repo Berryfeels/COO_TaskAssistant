@@ -1,15 +1,10 @@
-"""Unit tests for app/confirm/pending.py: confirmation matching (spec 5.3),
-reminder scheduling inputs and expiry (spec 5.1.3-5.1.4)."""
+"""Unit tests for app/confirm/pending.py: confirmation matching (spec 5.3)."""
 import unittest
-from datetime import datetime
-from zoneinfo import ZoneInfo
 
 from app.config import Settings
 from app.confirm.pending import PendingService
 from app.schema import Action, Card
 from app.storage.db import DB
-
-TZ = ZoneInfo("Europe/Berlin")
 
 
 def make():
@@ -77,50 +72,6 @@ class TestMatchConfirmation(unittest.TestCase):
             self.db.conn.execute(
                 "SELECT status FROM pending WHERE pending_id=?",
                 (pid,)).fetchone()["status"], "pending")
-
-
-class TestRemindersAndQuietHours(unittest.TestCase):
-    def setUp(self):
-        self.svc, self.db = make()
-
-    def test_due_for_reminder_uses_settings_interval_and_max(self):
-        now = 1_000_000.0
-        self.db.pending_save("u", add(), now)
-        self.assertEqual(len(self.svc.due_for_reminder(now)), 1)
-        pid = self.db.pending_active("u")[0].pending_id
-        self.svc.bump_reminder(pid, now)
-        self.assertEqual(len(self.svc.due_for_reminder(now + 6 * 3600)), 0)
-        self.assertEqual(len(self.svc.due_for_reminder(now + 7 * 3600)), 1)
-
-    def test_quiet_hours_window_2_to_5_berlin(self):
-        self.assertTrue(self.svc.quiet_hours(datetime(2026, 1, 1, 2, 0, tzinfo=TZ)))
-        self.assertTrue(self.svc.quiet_hours(datetime(2026, 1, 1, 4, 59, tzinfo=TZ)))
-        self.assertFalse(self.svc.quiet_hours(datetime(2026, 1, 1, 5, 0, tzinfo=TZ)))
-        self.assertFalse(self.svc.quiet_hours(datetime(2026, 1, 1, 12, 0, tzinfo=TZ)))
-        self.assertFalse(self.svc.quiet_hours(datetime(2026, 1, 1, 1, 59, tzinfo=TZ)))
-
-
-class TestExpiry(unittest.TestCase):
-    def setUp(self):
-        self.svc, self.db = make()
-
-    def test_expire_cancels_and_returns_rows(self):
-        now = 2_000_000.0
-        pid = self.db.pending_save("u", add("Old"), now - 25 * 3600)
-        self.db.pending_save("u", add("Fresh"), now - 1 * 3600)
-        out = self.svc.expire(now)
-        self.assertEqual(len(out), 1)
-        got_id, got_user, got_card = out[0]
-        self.assertEqual((got_id, got_user), (pid, "u"))
-        self.assertEqual(got_card.title, "Old")
-        self.assertEqual(self.db.conn.execute(
-            "SELECT status FROM pending WHERE pending_id=?",
-            (pid,)).fetchone()["status"], "cancelled")
-
-    def test_nothing_expired_inside_window(self):
-        now = 2_000_000.0
-        self.db.pending_save("u", add(), now - 23 * 3600)
-        self.assertEqual(self.svc.expire(now), [])
 
 
 if __name__ == "__main__":

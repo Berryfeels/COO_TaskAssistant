@@ -82,18 +82,6 @@ def render_clarification(question: str) -> str:
     return question
 
 
-def render_reminder(pending_id: str, card: Card, hours_left: int) -> str:
-    return (f"Reminder [{pending_id}]: '{card.title or card.target_card_id}' "
-            f"is still awaiting your confirmation. It will be cancelled in "
-            f"about {hours_left} h. Reply \"OK {pending_id}\" to confirm.")
-
-
-def render_cancelled(pending_id: str, card: Card) -> str:
-    return (f"Your pending card [{pending_id}] "
-            f"('{card.title or card.target_card_id}') was not confirmed "
-            f"within 24 hours and has been cancelled.")
-
-
 def render_ambiguous(active: list) -> str:
     lines = [f"{p.pending_id}: {p.card.action.value} "
              f"'{p.card.title or p.card.target_card_id}'"

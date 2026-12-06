@@ -1,8 +1,7 @@
-"""Pending lifecycle service (spec 5.1-5.3).
+"""Pending lifecycle service (spec 5.3): confirmation matching only.
 
-- 24 h confirmation window
-- 3 reminders every 7 hours, never sent 02:00-05:00 Berlin
-- cancellation notice after expiry
+Reminders/expiry were removed together with the hourly scheduler; pending
+rows are matched and applied, never reminded or auto-cancelled.
 """
 from __future__ import annotations
 
@@ -11,7 +10,6 @@ from dataclasses import dataclass
 from typing import Optional
 
 from ..config import Settings
-from ..dates import in_quiet_hours, now_berlin
 from ..schema import Card
 from ..storage.db import DB, PendingRow
 
@@ -74,24 +72,3 @@ class PendingService:
 
     def apply_by_id(self, pending_id: str) -> Optional[Card]:
         return self.db.pending_set_status(pending_id, "applied")
-
-    # -- reminders (spec 5.1.3) ------------------------------------------------
-    def due_for_reminder(self, now: float) -> list[PendingRow]:
-        return self.db.pending_due_reminders(
-            now, self.settings.reminder_interval_hours, self.settings.max_reminders)
-
-    def quiet_hours(self, dt=None) -> bool:
-        return in_quiet_hours(dt or now_berlin())
-
-    def bump_reminder(self, pending_id: str, at: float) -> None:
-        self.db.pending_bump_reminder(pending_id, at)
-
-    # -- expiry (spec 5.1.4) ---------------------------------------------------
-    def expire(self, now: float) -> list[tuple[str, str, Card]]:
-        """Cancel expired pending actions; returns (pending_id, user_id, card)."""
-        out = []
-        for row in self.db.pending_expired(now, self.settings.pending_ttl_hours):
-            card = self.db.pending_set_status(row.pending_id, "cancelled")
-            if card:
-                out.append((row.pending_id, row.user_id, card))
-        return out

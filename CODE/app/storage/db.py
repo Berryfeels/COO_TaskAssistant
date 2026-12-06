@@ -130,26 +130,6 @@ class DB:
             (user_id,)).fetchall()
         return [self._row_to_pending(r) for r in rows]
 
-    def pending_bump_reminder(self, pending_id: str, at: float) -> None:
-        self.conn.execute(
-            "UPDATE pending SET reminders_sent = reminders_sent + 1, last_reminder_at = ? "
-            "WHERE pending_id = ?", (at, pending_id))
-        self.conn.commit()
-
-    def pending_due_reminders(self, now: float, interval_h: int,
-                              max_reminders: int) -> list[PendingRow]:
-        rows = self.conn.execute(
-            "SELECT * FROM pending WHERE status = 'pending' AND reminders_sent < ? "
-            "AND (last_reminder_at IS NULL OR last_reminder_at <= ?)",
-            (max_reminders, now - interval_h * 3600)).fetchall()
-        return [self._row_to_pending(r) for r in rows]
-
-    def pending_expired(self, now: float, ttl_h: int) -> list[PendingRow]:
-        rows = self.conn.execute(
-            "SELECT * FROM pending WHERE status = 'pending' AND created_at <= ?",
-            (now - ttl_h * 3600,)).fetchall()
-        return [self._row_to_pending(r) for r in rows]
-
     @staticmethod
     def _row_to_pending(row: sqlite3.Row) -> PendingRow:
         card = Card(**json.loads(row["card_json"]))

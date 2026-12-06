@@ -157,21 +157,6 @@ class TestEndToEndThroughGateway(unittest.TestCase):
         for mid in ("1", "2", "3"):
             self.assertTrue(db.already_processed(mid))
 
-    def test_scheduler_notification_goes_over_the_socket(self):
-        pipe, db, trello, llm, gw, sock = build()
-        now = 3_000_000.0
-        pid = db.pending_save("Stefano", Card(action=Action.add_card,
-                                               title="Old card"),
-                              now - 25 * 3600)
-        run(pipe.expiry_job(now))
-        self.assertIn("cancelled", gw.sent[-1][1])
-        self.assertIn(f"[{pid}]", sock.sent[-1]["cmd"])
-        self.assertTrue(sock.sent[-1]["cmd"].startswith("@Stefano "))
-        status = db.conn.execute(
-            "SELECT status FROM pending WHERE pending_id=?", (pid,)).fetchone()
-        self.assertEqual(status["status"], "cancelled")
-        self.assertEqual(trello.calls, [])                   # expiry never writes
-
     def test_pipeline_error_does_not_kill_the_gateway(self):
         pipe, db, trello, llm, gw, sock = build()
 

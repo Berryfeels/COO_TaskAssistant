@@ -92,28 +92,6 @@ class TestPendingStorage(unittest.TestCase):
     def test_set_status_unknown_id_returns_none(self):
         self.assertIsNone(self.db.pending_set_status("PNOPE", "applied"))
 
-    def test_due_reminders_interval_and_max(self):
-        now = 1_000_000.0
-        pid = self.db.pending_save("u", add(), now)
-        # never reminded -> due now
-        self.assertEqual(len(self.db.pending_due_reminders(now, 7, 3)), 1)
-        self.db.pending_bump_reminder(pid, now)
-        # not due before the 7 h interval has passed
-        self.assertEqual(len(self.db.pending_due_reminders(now + 6 * 3600, 7, 3)), 0)
-        # due exactly at the boundary
-        self.assertEqual(len(self.db.pending_due_reminders(now + 7 * 3600, 7, 3)), 1)
-        # capped at max_reminders
-        for i in range(1, 3):
-            self.db.pending_bump_reminder(pid, now + i * 7 * 3600)
-        self.assertEqual(len(self.db.pending_due_reminders(now + 21 * 3600, 7, 3)), 0)
-
-    def test_expired_uses_ttl_boundary(self):
-        now = 2_000_000.0
-        self.db.pending_save("u", add("old"), now - 24 * 3600)      # boundary
-        self.db.pending_save("u", add("fresh"), now - 23 * 3600)
-        expired = self.db.pending_expired(now, 24)
-        self.assertEqual([r.card.title for r in expired], ["old"])
-
 
 class TestTaskJsonMigration(unittest.TestCase):
     """Old DBs store the pending payload in a `task_json` column; DB() must

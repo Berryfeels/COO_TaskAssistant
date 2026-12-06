@@ -1,7 +1,7 @@
 """Unit tests for the notification builder: every render_* message.
 
 The pipeline tests only assert fragments; these pin down the exact user
--facing text of confirmations, reminders, cancellation and error notices.
+-facing text of confirmations, results and error notices.
 """
 import unittest
 from types import SimpleNamespace
@@ -90,19 +90,6 @@ class TestRenderOutcome(unittest.TestCase):
         self.assertIn("could not write", msg)
         self.assertIn("HTTP 400", msg)
         self.assertIn("NOT created", msg)
-
-    def test_reminder_names_hours_and_id(self):
-        msg = builder.render_reminder("p6", card(), hours_left=7)
-        self.assertIn("[p6]", msg)
-        self.assertIn("'Call supplier'", msg)
-        self.assertIn("about 7 h", msg)
-        self.assertIn("OK p6", msg)
-
-    def test_cancelled_mentions_24h(self):
-        msg = builder.render_cancelled("p7", card())
-        self.assertIn("[p7]", msg)
-        self.assertIn("24 hours", msg)
-        self.assertIn("cancelled", msg)
 
     def test_clarification_passthrough(self):
         self.assertEqual(builder.render_clarification("Who?"), "Who?")

@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 import unittest
 
-from app.dates import in_quiet_hours, resolve_relative
+from app.dates import resolve_relative
 from app.schema import Action, Card, parse_action
 from app.storage.db import DB
 
@@ -23,12 +23,6 @@ class TestDates(unittest.TestCase):
     def test_bare_weekday_today_counts(self):
         base = datetime(2026, 10, 27, 9, 0, tzinfo=TZ)
         self.assertEqual((resolve_relative(base, "tuesday") - base).days, 0)
-
-    def test_quiet_hours(self):
-        self.assertTrue(in_quiet_hours(datetime(2026, 1, 1, 3, 0, tzinfo=TZ)))
-        self.assertTrue(in_quiet_hours(datetime(2026, 1, 1, 2, 30, tzinfo=TZ)))
-        self.assertFalse(in_quiet_hours(datetime(2026, 1, 1, 5, 0, tzinfo=TZ)))
-        self.assertFalse(in_quiet_hours(datetime(2026, 1, 1, 14, 0, tzinfo=TZ)))
 
 
 class TestSchema(unittest.TestCase):
@@ -104,11 +98,6 @@ class TestResolveRelativeEdges(unittest.TestCase):
     def test_unknown_reference_raises(self):
         with self.assertRaises(ValueError):
             resolve_relative(datetime(2026, 10, 25, tzinfo=TZ), "someday")
-
-    def test_quiet_hours_boundaries(self):
-        self.assertTrue(in_quiet_hours(datetime(2026, 1, 1, 2, 0, tzinfo=TZ)))
-        self.assertFalse(in_quiet_hours(datetime(2026, 1, 1, 5, 0, tzinfo=TZ)))
-        self.assertFalse(in_quiet_hours(datetime(2026, 1, 1, 1, 59, tzinfo=TZ)))
 
 
 if __name__ == "__main__":

@@ -187,23 +187,3 @@ class Pipeline:
         await self.gateway.send(user_id,
                                 "Your open cards (from Trello):\n"
                                 + "\n".join(lines))
-
-    # -- scheduler jobs (spec 5.1.3, 5.1.4) --------------------------------------
-    async def reminder_job(self, now: float | None = None) -> None:
-        now = now if now is not None else time.time()
-        for row in self.pending.due_for_reminder(now):
-            if self.pending.quiet_hours():
-                continue                                # deferred to 05:00+
-            self.pending.bump_reminder(row.pending_id, now)
-            hours_left = max(
-                1, int((row.created_at + self.settings.pending_ttl_hours * 3600
-                        - now) / 3600))
-            await self.gateway.send(row.user_id,
-                                    builder.render_reminder(row.pending_id,
-                                                            row.card, hours_left))
-
-    async def expiry_job(self, now: float | None = None) -> None:
-        now = now if now is not None else time.time()
-        for pending_id, user_id, card in self.pending.expire(now):
-            await self.gateway.send(user_id,
-                                    builder.render_cancelled(pending_id, card))

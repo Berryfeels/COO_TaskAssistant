@@ -9,8 +9,7 @@ Requirements:
     python3 scripts/run_bot.py
 
 Loads .env from the CODE directory, wires the real components (no mocks):
-SimpleXGateway <-> Pipeline <-> MistralLLM <-> TrelloClient, plus an
-hourly loop running the pending reminder and expiry jobs (spec 5.1).
+SimpleXGateway <-> Pipeline <-> MistralLLM <-> TrelloClient.
 The SQLite DB is persistent (DATABASE_PATH, default coo.db in CODE/):
 onboarded contacts, processed message IDs and pending actions survive
 restarts.
@@ -36,18 +35,6 @@ def load_dotenv() -> None:
             os.environ.setdefault(key.strip(), value.strip())
 
 
-async def scheduler(pipeline) -> None:
-    """Hourly reminder + expiry jobs (spec 5.1; quiet hours are honored
-    inside PendingService.reminder_job via pipeline.reminder_job)."""
-    while True:
-        await asyncio.sleep(3600)
-        try:
-            await pipeline.reminder_job()
-            await pipeline.expiry_job()
-        except Exception as e:                   # never kill the bot loop
-            print(f"scheduler error: {e!r}")
-
-
 async def main_async() -> None:
     import logging
 
@@ -57,6 +44,8 @@ async def main_async() -> None:
     from app.config import settings
     from app.confirm.pending import PendingService
     from app.gateway.onboarding import Onboarding
+    from app.kdrive import KDriveClient
+    from app.kdrive_watcher import KDriveWatcher, run_daily
     from app.gateway.simplex import SimpleXGateway
     from app.orchestrator.mistral_llm import MistralLLM
     from app.pipeline import Pipeline
@@ -96,8 +85,14 @@ async def main_async() -> None:
     gateway.pipeline = pipeline
     gateway.admit = Onboarding(db, trello, gateway).admit
 
+    # Daily kDrive pipeline: scan LINKtoAUDIOFILES at KDRIVE_POLL_HOUR:00,
+    # transcribe new audio files (VoiceAI, diarization on) and set the tasks.
+    watcher = KDriveWatcher(KDriveClient(), stt, pipeline)
+
     print(f"COO assistant: connecting to SimpleX at {settings.simplex_ws_url}")
-    await asyncio.gather(gateway.run(), scheduler(pipeline))
+    await asyncio.gather(
+        gateway.run(),
+        run_daily(watcher, settings.kdrive_poll_hour, settings.timezone))
 
 
 def main() -> int:
