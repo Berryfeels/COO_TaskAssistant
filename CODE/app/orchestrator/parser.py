@@ -42,10 +42,10 @@ from ..trello.client import TrelloLike
 
 TZ = ZoneInfo(settings.timezone)
 
-# The action catalogue: repo-root actions_list.txt (override: ACTIONS_LIST_PATH)
+# The action catalogue: DOCS/actions_list.txt (override: ACTIONS_LIST_PATH)
 ACTIONS_FILE = Path(os.environ.get(
     "ACTIONS_LIST_PATH",
-    str(Path(__file__).resolve().parents[3] / "actions_list.txt")))
+    str(Path(__file__).resolve().parents[3] / "DOCS" / "actions_list.txt")))
 
 
 def load_actions(path: str | Path | None = None) -> list[dict]:
