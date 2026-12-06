@@ -20,6 +20,7 @@ class Action(str, Enum):
     add_list = "add_list"
     query = "query"
     chat = "chat"
+    kdrive_scan = "kdrive_scan"
 
 
 WRITE_ACTIONS = {Action.add_card, Action.update, Action.complete,

@@ -30,6 +30,7 @@ class Settings:
     link_to_audio_files: str = ""   # kDrive folder URL (drive/<id>/files/<id>)
     infomaniak_token: str = ""      # Infomaniak API token (drive scope)
     kdrive_poll_hour: int = 18      # daily kDrive audio scan, local timezone
+    kdrive_trigger_users: str = "Stefano Di Puma,Robert"  # allowed to trigger a kDrive scan by chat command
     simplex_ws_url: str = "ws://127.0.0.1:5225"
 
 
@@ -63,6 +64,7 @@ def _load() -> Settings:
         link_to_audio_files=_env("LINKtoAUDIOFILES", ""),
         infomaniak_token=_env("INFOMANIAK_TOKEN", ""),
         kdrive_poll_hour=int(_env("KDRIVE_POLL_HOUR", "18")),
+        kdrive_trigger_users=_env("KDRIVE_TRIGGER_USERS", "Stefano Di Puma,Robert"),
         simplex_ws_url=_env("SIMPLEX_WS_URL", "ws://127.0.0.1:5225"),
     )
 

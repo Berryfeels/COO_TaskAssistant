@@ -272,7 +272,7 @@ class TestActionCatalogue(ParserCase):
     def test_catalogue_is_loaded_from_actions_list_file(self):
         names = {a["name"] for a in self.p.actions}
         self.assertEqual(names, {"add_card", "add_list", "update", "complete",
-                                 "move_date", "archive", "query"})
+                                 "move_date", "archive", "query", "kdrive_scan"})
 
     def test_exact_catalogue_name_matches(self):
         c = self.parse("action: add_card\ntitle: X")

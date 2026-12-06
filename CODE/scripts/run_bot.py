@@ -88,6 +88,7 @@ async def main_async() -> None:
     # Daily kDrive pipeline: scan LINKtoAUDIOFILES at KDRIVE_POLL_HOUR:00,
     # transcribe new audio files (VoiceAI, diarization on) and set the tasks.
     watcher = KDriveWatcher(KDriveClient(), stt, pipeline)
+    pipeline.kdrive_scan_hook = watcher.poll   # on-demand scan by chat command
 
     print(f"COO assistant: connecting to SimpleX at {settings.simplex_ws_url}")
     await asyncio.gather(
