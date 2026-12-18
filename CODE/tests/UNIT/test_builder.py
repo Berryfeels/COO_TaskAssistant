@@ -52,6 +52,20 @@ class TestRenderConfirmation(unittest.TestCase):
         msg = builder.render_confirmation("p5", card(), similar=None)
         self.assertNotIn("Heads-up", msg)
 
+    def test_delete_confirmation_warns_permanent(self):
+        msg = builder.render_confirmation(
+            "p6", card(action=Action.delete, title="", target_card_id="card9"))
+        self.assertTrue(msg.startswith("Delete card 'card9'."))
+        self.assertIn("permanently deletes", msg)
+        self.assertIn("cannot be undone", msg)
+        self.assertIn('Reply "OK p6" to confirm. [p6]', msg)
+
+    def test_non_delete_confirmation_has_no_permanence_warning(self):
+        msg = builder.render_confirmation(
+            "p7", card(action=Action.archive, title="", target_card_id="card9",
+                       closed=True))
+        self.assertNotIn("cannot be undone", msg)
+
 
 class TestRenderOutcome(unittest.TestCase):
     def test_result_prefers_card_name(self):
@@ -73,6 +87,12 @@ class TestRenderOutcome(unittest.TestCase):
             card(action=Action.archive, title="", target_card_id="c1",
                  closed=True), {"name": "Fusking task"})
         self.assertEqual(msg, "Done: 'Fusking task' archived in Trello.")
+
+    def test_result_says_deleted_for_delete(self):
+        msg = builder.render_result(
+            card(action=Action.delete, title="", target_card_id="c1"),
+            {"name": "Fusking task"})
+        self.assertEqual(msg, "Done: 'Fusking task' deleted in Trello.")
 
     def test_result_similar_appended_as_heads_up(self):
         msg = builder.render_result(

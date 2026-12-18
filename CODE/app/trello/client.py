@@ -20,6 +20,7 @@ log = logging.getLogger(__name__)
 class TrelloLike(Protocol):
     def create_card(self, card: Card) -> dict: ...
     def update_card(self, card: Card) -> dict: ...
+    def delete_card(self, card_id: str) -> dict: ...
     def create_list(self, name: str) -> dict: ...
     def search_cards(self, query: str) -> list[dict]: ...
     def get_card(self, card_id: str) -> Optional[dict]: ...
@@ -90,6 +91,11 @@ class TrelloClient:
             params["idMembers"] = ",".join(card.assignees)
         return self._req("PUT", f"/cards/{card.target_card_id}", params)
 
+    def delete_card(self, card_id: str) -> dict:
+        """Permanently delete a card: DELETE /cards/{id}. Unlike archive
+        (closed=true), this removes the card from the board for good."""
+        return self._req("DELETE", f"/cards/{card_id}", {})
+
     def create_list(self, name: str) -> dict:
         """Add a column (list) to the board: POST /lists."""
         return self._req("POST", "/lists", {
@@ -101,6 +107,8 @@ class TrelloClient:
             return self.create_card(card)
         if card.action == Action.add_list:
             return self.create_list(card.title)
+        if card.action == Action.delete:
+            return self.delete_card(card.target_card_id)
         return self.update_card(card)
 
     # -- reads (Orchestrator tools, spec 2.2) --------------------------------

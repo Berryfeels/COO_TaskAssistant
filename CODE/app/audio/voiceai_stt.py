@@ -96,12 +96,20 @@ def _convert_to_wav(path: str, tmpdir: str | None = None) -> str:
 class VoiceAISTT:
     def __init__(self, api_key: str | None = None, model: str | None = None,
                  diarize: bool | None = None, prompt: str | None = None,
-                 tmpdir: str | None = None):
+                 tmpdir: str | None = None, delete_after: bool | None = None):
         self.api_key = api_key if api_key is not None else settings.voiceai_api_key
         self.model = model or settings.voiceai_model or DEFAULT_MODEL
         self.diarize = settings.voiceai_diarize if diarize is None else diarize
         self.prompt = (prompt if prompt is not None else settings.voiceai_prompt
                        ) or DEFAULT_PROMPT
+        # Delete a local input file after transcription, SUCCESS OR FAILURE
+        # (privacy: voice messages must never accumulate on the host/server).
+        # Scope: only local files passed to transcribe_file (SimpleX voice
+        # messages). kDrive meeting recordings go through transcribe_bytes
+        # (in-memory bytes) and are never touched on disk. Remote URLs are
+        # never touched either (their download is a temp file, always removed).
+        self.delete_after = (settings.voiceai_delete_after if delete_after is None
+                             else delete_after)
         # Scratch space for downloads/conversions: the OS temp dir by default
         # ($TMPDIR, /tmp, %TEMP% - present and writable on every machine,
         # local or CI/server); VOICEAI_TMPDIR overrides it where /tmp is a
@@ -120,6 +128,7 @@ class VoiceAISTT:
         remote = path.startswith(("http://", "https://"))
         if diarize is None:
             diarize = remote
+        local_input = None if remote else path
         tmp_files: list[str] = []
         if remote:
             path = self._download(path, tmpdir=self.tmpdir)
@@ -131,7 +140,7 @@ class VoiceAISTT:
                 path = converted
             with open(path, "rb") as fh:
                 data = fh.read()
-            return self.transcribe_bytes(data, os.path.basename(path),
+            text = self.transcribe_bytes(data, os.path.basename(path),
                                          diarize=diarize)
         finally:
             for p in tmp_files:            # only files we created, never the input
@@ -139,6 +148,13 @@ class VoiceAISTT:
                     os.unlink(p)
                 except OSError:
                     pass
+            if self.delete_after and local_input:
+                # voice message consumed (also on failure): no accumulation
+                try:
+                    os.unlink(local_input)
+                except OSError:
+                    pass
+        return text
 
     def transcribe_bytes(self, data: bytes, filename: str = "audio.wav",
                          diarize: bool | None = None) -> str:

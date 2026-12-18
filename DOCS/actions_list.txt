@@ -1,0 +1,313 @@
+[
+  {
+    "name": "add_card",
+    "description": "Create a new card on the Trello board. Use when the user asks to add, create, note down or be reminded about something to do.",
+    "triggers": [
+      "add card",
+      "add a card",
+      "add task",
+      "add a task",
+      "create card",
+      "create a card",
+      "create task",
+      "create a task",
+      "new card",
+      "new task",
+      "note down",
+      "remind me",
+      "reminder",
+      "to-do",
+      "todo"
+    ],
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Card title, in English."
+        },
+        "list": {
+          "type": "string",
+          "description": "Column name as the user said it. Omit if not stated."
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Assignees, as named by the user."
+        },
+        "due": {
+          "type": "string",
+          "description": "Due date in plain words ('Friday at 9') or ISO 8601."
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "description": {
+          "type": "string",
+          "description": "Extra notes, in English."
+        }
+      },
+      "required": [
+        "title"
+      ]
+    }
+  },
+  {
+    "name": "add_list",
+    "description": "Create a new column (list) on the Trello board. Use when the user asks for a new column or list.",
+    "triggers": [
+      "add list",
+      "add a list",
+      "add column",
+      "add a column",
+      "new list",
+      "new column",
+      "create list",
+      "create column",
+      "another column",
+      "another list"
+    ],
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Name of the new column, in English."
+        }
+      },
+      "required": [
+        "title"
+      ]
+    }
+  },
+  {
+    "name": "update",
+    "description": "Update an existing card: change its title, notes, assignees, due date or column (move the card to another column).",
+    "triggers": [
+      "update",
+      "update card",
+      "update the card",
+      "change card",
+      "change the card",
+      "edit card",
+      "rename",
+      "move card",
+      "move the card",
+      "move to",
+      "edit",
+      "change",
+      "modify"
+    ],
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "card": {
+          "type": "string",
+          "description": "The card to update, as the user described it."
+        },
+        "title": {
+          "type": "string",
+          "description": "New title, in English."
+        },
+        "note": {
+          "type": "string",
+          "description": "New description or appended note, in English."
+        },
+        "assign": {
+          "type": "string",
+          "description": "Assignees, as named by the user."
+        },
+        "due": {
+          "type": "string",
+          "description": "New due date."
+        },
+        "list": {
+          "type": "string",
+          "description": "Destination column, as the user said it."
+        }
+      },
+      "required": [
+        "card"
+      ]
+    }
+  },
+  {
+    "name": "complete",
+    "description": "Mark a card as done: move it to the Done column and set dueComplete.",
+    "triggers": [
+      "mark done",
+      "mark as done",
+      "set done",
+      "complete",
+      "completed",
+      "finish",
+      "done",
+      "finished",
+      "mark complete"
+    ],
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "card": {
+          "type": "string",
+          "description": "The card to mark as done, as the user described it."
+        }
+      },
+      "required": [
+        "card"
+      ]
+    }
+  },
+  {
+    "name": "move_date",
+    "description": "Change only the due date of an existing card.",
+    "triggers": [
+      "move date",
+      "move the date",
+      "change date",
+      "change due",
+      "move due",
+      "reschedule",
+      "postpone",
+      "new due date",
+      "new deadline"
+    ],
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "card": {
+          "type": "string",
+          "description": "The card whose due date changes."
+        },
+        "due": {
+          "type": "string",
+          "description": "The new due date, in plain words or ISO 8601."
+        }
+      },
+      "required": [
+        "card",
+        "due"
+      ]
+    }
+  },
+  {
+    "name": "archive",
+    "description": "Archive (close) an existing card without deleting it: the card stays on the board, just closed. Use for 'archive' or 'close'; use 'delete' for permanent removal.",
+    "triggers": [
+      "archive",
+      "archive card",
+      "archive the card",
+      "close card",
+      "close the card",
+      "archivia",
+      "archivia scheda",
+      "chiudi scheda"
+    ],
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "card": {
+          "type": "string",
+          "description": "The card to archive, as the user described it."
+        }
+      },
+      "required": [
+        "card"
+      ]
+    }
+  },
+  {
+    "name": "delete",
+    "description": "Permanently delete an existing card from the Trello board (not just archive/close it - the card is removed for good). Use when the user asks to delete, remove or cancel a card, event or task.",
+    "triggers": [
+      "delete",
+      "delete card",
+      "delete the card",
+      "delete task",
+      "delete the task",
+      "delete event",
+      "delete the event",
+      "remove card",
+      "remove the card",
+      "remove task",
+      "remove event",
+      "cancel card",
+      "cancel the card",
+      "cancel task",
+      "cancel event",
+      "permanently delete",
+      "cancella scheda",
+      "cancella la scheda",
+      "elimina scheda",
+      "elimina la scheda",
+      "elimina task",
+      "cancella task",
+      "rimuovi scheda"
+    ],
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "card": {
+          "type": "string",
+          "description": "The card to permanently delete, as the user described it."
+        }
+      },
+      "required": [
+        "card"
+      ]
+    }
+  },
+  {
+    "name": "query",
+    "description": "Show the open cards on the board: questions like 'what cards do I have?', 'what do I have to do?', 'show my cards'.",
+    "triggers": [
+      "show cards",
+      "show my cards",
+      "list cards",
+      "my cards",
+      "what cards",
+      "which cards",
+      "how many cards",
+      "what do i have to do",
+      "what are my tasks",
+      "open cards"
+    ],
+    "input_schema": {
+      "type": "object",
+      "properties": {}
+    }
+  },
+  {
+    "name": "kdrive_scan",
+    "description": "Scan the kDrive folder for new audio recordings and transcribe/elaborate them (sets the tasks mentioned in the meetings). Use when the user asks to process, check, transcribe or elaborate new audio files / recordings on kDrive, in any language. Restricted to authorized users; the pipeline enforces that.",
+    "triggers": [
+      "scan kdrive",
+      "check kdrive",
+      "kdrive",
+      "new audio files",
+      "process recordings",
+      "process the recordings",
+      "transcribe recordings",
+      "elaborate audio",
+      "new recordings",
+      "trascrivi",
+      "trascrivi audio",
+      "elabora audio",
+      "elabora le registrazioni",
+      "processa le registrazioni",
+      "controlla kdrive",
+      "nuovi file audio",
+      "check new audio",
+      "run transcription"
+    ],
+    "input_schema": {
+      "type": "object",
+      "properties": {}
+    }
+  }
+]

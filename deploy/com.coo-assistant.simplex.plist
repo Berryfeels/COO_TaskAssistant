@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- launchd agent: keeps the SimpleX Chat CLI (WebSocket API on :5225) running
+     24/7 on this Mac. Install with:
+       cp deploy/com.coo-assistant.simplex.plist ~/Library/LaunchAgents/
+       launchctl load ~/Library/LaunchAgents/com.coo-assistant.simplex.plist
+     Stop with: launchctl unload ~/Library/LaunchAgents/com.coo-assistant.simplex.plist
+     Logs: ~/Library/Logs/coo-simplex.log -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.coo-assistant.simplex</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/stefanodipuma/.local/bin/simplex-chat</string>
+    <string>-d</string>
+    <string>/Users/stefanodipuma/.simplex/coo-bot.db</string>
+    <string>-p</string>
+    <string>5225</string>
+    <string>--user-display-name</string>
+    <string>COO Assistant</string>
+  </array>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/Users/stefanodipuma/Library/Logs/coo-simplex.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/stefanodipuma/Library/Logs/coo-simplex.log</string>
+</dict>
+</plist>

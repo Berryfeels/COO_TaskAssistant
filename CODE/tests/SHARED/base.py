@@ -73,7 +73,18 @@ class FakeTrello:
             return self.create_card(card)
         if card.action == Action.add_list:
             return self.create_list(card.title)
+        if card.action == Action.delete:
+            return self.delete_card(card.target_card_id)
         return self.update_card(card)
+
+    def delete_card(self, card_id: str) -> dict:
+        self.calls.append(("delete_card", card_id))
+        self._maybe_fail()
+        t = next((c for c in self.cards if c["id"] == card_id), None)
+        if t is None:
+            raise RuntimeError(f"HTTP 404 unknown card {card_id}")
+        self.cards.remove(t)
+        return {"id": card_id}
 
     def create_card(self, card: Card) -> dict:
         self.calls.append(("create_card", card))

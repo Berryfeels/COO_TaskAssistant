@@ -77,6 +77,12 @@ _LABELS = {
 _LINE = re.compile(r"^\s*[-*•]?\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ ]{0,24}?)\s*:\s*(.+?)\s*$")
 _QUOTED = re.compile(r"[\"'“”‘’](.+?)[\"'“”‘’]")
 
+# self-references ("assign: me", "lo faccio io"): they resolve to the SPEAKING
+# user's Trello member (user["member_id"] / user["member_name"] from the
+# pipeline), never to a Clarification "not a member"
+SELF_REFS = {"i", "me", "myself", "io", "mio", "me stesso", "a me", "per me",
+             "lo faccio io", "faccio io", "da me", "a me stesso"}
+
 _WEEKDAYS_IT = {"lunedi": "monday", "martedi": "tuesday", "mercoledi": "wednesday",
                 "giovedi": "thursday", "venerdi": "friday", "sabato": "saturday",
                 "domenica": "sunday"}
@@ -391,8 +397,22 @@ class WordParser:
 
         if fields.get("assign"):
             members = trello.list_members()
-            card.assignees = [self._resolve_member(n, members)
-                              for n in _split_names(fields["assign"])]
+            assignees = []
+            for n in _split_names(fields["assign"]):
+                if _norm(n) in SELF_REFS:
+                    # "me"/"io" -> the speaking user's own board member
+                    if user.get("member_id"):
+                        assignees.append(user["member_id"])
+                    elif user.get("member_name"):
+                        assignees.append(
+                            self._resolve_member(user["member_name"], members))
+                    else:
+                        raise Clarification(
+                            "Who should this card be assigned to? "
+                            "(I don't know your board name yet)")
+                else:
+                    assignees.append(self._resolve_member(n, members))
+            card.assignees = assignees
         elif action == Action.add_card and raw_text:
             # deterministic safety net: the LLM may put "for Rob" / "per Rob"
             # in prose instead of an assign: line - a new task that names a
@@ -405,6 +425,10 @@ class WordParser:
                 raise Clarification(
                     f"Who should this card be assigned to? "
                     f"Members mentioned: {names}")
+            elif user.get("member_id") and \
+                    set(_norm(raw_text).split()) & {"i", "me", "myself", "io", "mio"}:
+                # self-reference in prose ("lo faccio io", "assign to me")
+                card.assignees = [user["member_id"]]
 
         if fields.get("list"):
             card.list_id = self._resolve_list(fields["list"],

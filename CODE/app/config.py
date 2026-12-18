@@ -27,6 +27,7 @@ class Settings:
     voiceai_diarize: bool = True    # fallback for transcribe_bytes; transcribe_file infers it from the source (remote=kDrive -> true, local=SimpleX -> false)
     voiceai_prompt: str = ""        # empty -> module default (see voiceai_stt)
     voiceai_tmpdir: str = ""        # empty -> OS temp dir (universal default)
+    voiceai_delete_after: bool = True  # delete a local voice file after successful transcription
     link_to_audio_files: str = ""   # kDrive folder URL (drive/<id>/files/<id>)
     infomaniak_token: str = ""      # Infomaniak API token (drive scope)
     kdrive_poll_hour: int = 18      # daily kDrive audio scan, local timezone
@@ -61,6 +62,7 @@ def _load() -> Settings:
         voiceai_diarize=_env("VOICEAI_DIARIZE", "true").lower() in ("1", "true", "yes"),
         voiceai_prompt=_env("VOICEAI_PROMPT", ""),
         voiceai_tmpdir=_env("VOICEAI_TMPDIR", ""),
+        voiceai_delete_after=_env("VOICEAI_DELETE_AFTER", "true").lower() in ("1", "true", "yes"),
         link_to_audio_files=_env("LINKtoAUDIOFILES", ""),
         infomaniak_token=_env("INFOMANIAK_TOKEN", ""),
         kdrive_poll_hour=int(_env("KDRIVE_POLL_HOUR", "18")),

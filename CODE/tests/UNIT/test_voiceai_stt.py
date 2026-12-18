@@ -122,7 +122,7 @@ class TestFormatFilter(unittest.TestCase):
             captured["body"] = req.data
             return _Resp({"text": "converted ok"})
 
-        stt = VoiceAISTT(api_key="k")
+        stt = VoiceAISTT(api_key="k", delete_after=False)
         with mock.patch("app.audio.voiceai_stt._convert_to_wav",
                         return_value=self._tmp(".wav", _wav_bytes())) as conv, \
                 mock.patch("urllib.request.urlopen", fake_urlopen):
@@ -132,7 +132,41 @@ class TestFormatFilter(unittest.TestCase):
         # local file (SimpleX voice message) -> no diarization
         self.assertIn(b'name="diarize"\r\n\r\nfalse', captured["body"])
         conv.assert_called_once_with(path, tmpdir=None)
-        self.assertTrue(os.path.exists(path))   # original untouched
+        self.assertTrue(os.path.exists(path))   # kept: delete_after=False
+
+    def test_transcribe_file_deletes_local_file_after_success_by_default(self):
+        path = self._tmp(".wav", _wav_bytes())
+        stt = VoiceAISTT(api_key="k")            # delete_after defaults to True
+        with mock.patch("urllib.request.urlopen",
+                        lambda req, *a, **kw: _Resp({"text": "ok"})):
+            text = stt.transcribe_file(path)
+        self.assertEqual(text, "ok")
+        self.assertFalse(os.path.exists(path))   # voice file consumed
+
+    def test_transcribe_file_deletes_local_file_even_on_failure(self):
+        path = self._tmp(".wav", _wav_bytes())
+        stt = VoiceAISTT(api_key="k")
+
+        def boom(req, *a, **kw):
+            raise RuntimeError("API down")
+
+        with mock.patch("urllib.request.urlopen", boom):
+            with self.assertRaises(RuntimeError):
+                stt.transcribe_file(path)
+        self.assertFalse(os.path.exists(path))   # deleted also on failure
+
+    def test_transcribe_file_delete_after_false_keeps_file_on_failure(self):
+        path = self._tmp(".wav", _wav_bytes())
+        stt = VoiceAISTT(api_key="k", delete_after=False)
+
+        def boom(req, *a, **kw):
+            raise RuntimeError("API down")
+
+        with mock.patch("urllib.request.urlopen", boom):
+            with self.assertRaises(RuntimeError):
+                stt.transcribe_file(path)
+        self.assertTrue(os.path.exists(path))
+        os.unlink(path)
 
     def test_transcribe_file_downloads_remote_url_first(self):
         captured = {}
@@ -159,7 +193,7 @@ class TestFormatFilter(unittest.TestCase):
             captured["body"] = req.data
             return _Resp({"text": "ok"})
 
-        stt = VoiceAISTT(api_key="k")
+        stt = VoiceAISTT(api_key="k", delete_after=False)
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as fh:
             fh.write(_wav_bytes())
             path = fh.name

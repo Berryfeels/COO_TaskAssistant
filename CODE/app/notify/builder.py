@@ -6,7 +6,8 @@ from ..schema import Card
 ACTION_VERB = {
     "add_card": "Add card", "update": "Update card",
     "complete": "Mark as done", "move_date": "Move card",
-    "archive": "Archive card", "add_list": "Add column",
+    "archive": "Archive card", "delete": "Delete card",
+    "add_list": "Add column",
     "query": "Show cards",
 }
 
@@ -29,8 +30,11 @@ def render_confirmation(pending_id: str, card: Card,
                f"[{pending_id}]")
     else:
         msg = (f"{ACTION_VERB[card.action.value]} "
-               f"'{card.title or card.target_card_id}'{_due(card)}. "
-               f"Reply \"OK {pending_id}\" to confirm. [{pending_id}]")
+               f"'{card.title or card.target_card_id}'{_due(card)}. ")
+        if card.action.value == "delete":
+            msg += ("This permanently deletes the card from Trello - "
+                    "it cannot be undone. ")
+        msg += f"Reply \"OK {pending_id}\" to confirm. [{pending_id}]"
     if similar:
         msg += ("\nHeads-up: similar card(s) found: "
                 + "; ".join(similar)
@@ -45,8 +49,8 @@ def render_result(card: Card, api_card: dict,
     if card.action.value == "add_list":
         msg = f"Done: column '{name}' added to the board in Trello."
     else:
-        verb = {"add_card": "created", "archive": "archived"}.get(
-            card.action.value, "updated")
+        verb = {"add_card": "created", "archive": "archived",
+                "delete": "deleted"}.get(card.action.value, "updated")
         msg = f"Done: '{name}' {verb} in Trello."
     if similar:
         msg += ("\nHeads-up: similar card(s) found: "

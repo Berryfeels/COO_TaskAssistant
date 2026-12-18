@@ -20,7 +20,7 @@ class TestParseAction(unittest.TestCase):
 
     def test_unknown_names_raise(self):
         with self.assertRaises(ValueError):
-            parse_action("delete")
+            parse_action("destroy")
         with self.assertRaises(ValueError):
             parse_action(None)
 
@@ -43,7 +43,7 @@ class TestValidate(unittest.TestCase):
 
     def test_modify_actions_require_target_card_id(self):
         for a in (Action.update, Action.complete, Action.move_date,
-                  Action.archive):
+                  Action.archive, Action.delete):
             with self.assertRaises(ValueError):
                 Card(action=a, title="x").validate()
 

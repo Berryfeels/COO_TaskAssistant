@@ -104,6 +104,36 @@ class TestAssigneeFallback(ParserCase):
                        raw_text="add a card: call the supplier tomorrow")
         self.assertEqual(c.assignees, [])
 
+
+class TestSelfReference(ParserCase):
+    """"I"/"me"/"myself"/"io" on the assign: line or in prose resolve to the
+    SPEAKING user's own board member (user["member_id"]), never to a
+    'not a member' clarification."""
+
+    def setUp(self):
+        super().setUp()
+        self.user = {"user_id": "u", "source_message_id": "m1",
+                     "member_id": "m1", "member_name": "Stefano Di Puma"}
+
+    def test_assign_me_resolves_to_speaker(self):
+        c = self.parse("action: add card\ntitle: Buy groceries\nassign: me",
+                       raw_text="crea un evento per domani, fare la spesa, io")
+        self.assertEqual(c.assignees, ["m1"])
+
+    def test_assign_io_italian_resolves_to_speaker(self):
+        c = self.parse("action: add card\ntitle: Buy groceries\nassign: io")
+        self.assertEqual(c.assignees, ["m1"])
+
+    def test_self_reference_in_prose_assigns_speaker(self):
+        c = self.parse("action: add card\ntitle: Buy groceries",
+                       raw_text="crea una task per domani: fare la spesa, lo faccio io")
+        self.assertEqual(c.assignees, ["m1"])
+
+    def test_self_reference_without_member_id_asks(self):
+        self.user = {"user_id": "u", "source_message_id": "m2"}
+        with self.assertRaises(Clarification):
+            self.parse("action: add card\ntitle: X\nassign: me")
+
     def test_several_members_named_asks_instead_of_guessing(self):
         with self.assertRaises(Clarification) as ctx:
             self.parse("action: add card\ntitle: X",
@@ -184,6 +214,12 @@ class TestModifyActions(ParserCase):
         self.assertEqual(c.action, Action.archive)
         self.assertEqual(c.target_card_id, "c1")
         self.assertTrue(c.closed)
+
+    def test_delete_resolves_target_card(self):
+        c = self.parse("action: delete card\ncard: Call supplier")
+        self.assertEqual(c.action, Action.delete)
+        self.assertEqual(c.target_card_id, "c1")
+        self.assertFalse(c.closed)
 
     def test_move_date(self):
         c = self.parse("action: move date\ncard: Call supplier\n"
@@ -272,7 +308,8 @@ class TestActionCatalogue(ParserCase):
     def test_catalogue_is_loaded_from_actions_list_file(self):
         names = {a["name"] for a in self.p.actions}
         self.assertEqual(names, {"add_card", "add_list", "update", "complete",
-                                 "move_date", "archive", "query", "kdrive_scan"})
+                                 "move_date", "archive", "delete", "query",
+                                 "kdrive_scan"})
 
     def test_exact_catalogue_name_matches(self):
         c = self.parse("action: add_card\ntitle: X")

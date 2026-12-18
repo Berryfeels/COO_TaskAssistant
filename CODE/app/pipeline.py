@@ -6,6 +6,9 @@ Implements spec 9.1 with the agreed semantics:
 - Since 2026-10-29 there is no confirmation loop: write actions are applied
   immediately and the bot only confirms the outcome. The confirmation
   matching below remains only to drain pendings created before the change.
+  EXCEPTION: Action.delete is destructive, so it is NEVER applied
+  immediately - it is saved as a pending and applied only when the user
+  confirms ("OK <pending_id>", handled in step 1 below).
 - Trello is the single source of truth: every Trello write happens FIRST and
   the local DB (pending status, processed IDs) is updated only AFTER the
   write succeeded. Queries read Trello only, never the local DB.
@@ -92,9 +95,19 @@ class Pipeline:
 
         # 2. The LLM owns the conversation: interpret with per-user
         #    history (greetings/chat are answered freely by the model).
+        #    The speaker's Trello member is included so self-references
+        #    ("I", "me", "myself", "io") resolve to the right person.
+        user_row = self.db.user(user_id)
+        member_id = user_row["trello_member_id"] if user_row else ""
+        member_name = ""
+        if member_id:
+            member_name = next(
+                (m.get("fullName", "") for m in self.trello.list_members()
+                 if m.get("id") == member_id), "")
         try:
             card = self.llm.interpret(
-                text, {"source_message_id": message_id, "user_id": user_id},
+                text, {"source_message_id": message_id, "user_id": user_id,
+                       "member_id": member_id, "member_name": member_name},
                 self.trello)
         except Clarification as c:
             self.db.mark_processed(message_id)          # question sent, no pending
@@ -151,6 +164,15 @@ class Pipeline:
             # reject it here and tell the user instead of crashing silently
             self.db.mark_processed(message_id)
             await self.gateway.send(user_id, builder.render_invalid(card, e))
+            return
+        # 5b. Permanent deletion is the one destructive write: it always
+        #     goes through an explicit confirmation first - save a pending
+        #     and ask; the "OK <pending_id>" reply is applied in step 1.
+        if card.action == Action.delete:
+            pending_id = self.pending.save(user_id, card, time.time())
+            self.db.mark_processed(message_id)
+            await self.gateway.send(
+                user_id, builder.render_confirmation(pending_id, card))
             return
         similar = self._similar_cards(user_id, card)
         try:

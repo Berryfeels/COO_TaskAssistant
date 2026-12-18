@@ -119,6 +119,29 @@ class TestUpdateCard(unittest.TestCase):
             client().update_card(card)
         self.assertIn("closed=true", query(up.requests[0]))
 
+
+class TestDeleteCard(unittest.TestCase):
+    def test_delete_uses_http_delete_on_the_card(self):
+        with stub({}) as up:
+            client().delete_card("card7")
+        req = up.requests[0]
+        self.assertEqual(req.method, "DELETE")
+        self.assertTrue(req.full_url.startswith(
+            "https://api.trello.com/1/cards/card7?"))
+        q = query(req)
+        self.assertIn("key=k", q)
+        self.assertIn("token=t", q)
+        # a permanent delete sends no card fields
+        self.assertNotIn("closed=", q)
+
+    def test_apply_dispatches_delete_to_delete_card(self):
+        card = Card(action=Action.delete, target_card_id="card7")
+        with stub({}) as up:
+            client().apply(card)
+        req = up.requests[0]
+        self.assertEqual(req.method, "DELETE")
+        self.assertIn("/cards/card7", req.full_url)
+
     def test_move_and_assignees_are_forwarded(self):
         card = Card(action=Action.move_date, target_card_id="card7",
                     due="2026-11-01T10:00:00+01:00",

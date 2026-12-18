@@ -1,0 +1,59 @@
+# COO Assistant — 24/7 deploy with Docker Compose.
+#
+#   docker compose up -d --build
+#
+# Default setup (works on your Mac today): the SimpleX CLI runs NATIVELY on
+# the host (see DevOp_README §5.3, launchd agent) and the bot container
+# reaches it at ws://host.docker.internal:5225.
+# Alternative: run the CLI in a sibling container with
+#   SIMPLEX_WS_URL=ws://simplex:5225 docker compose --profile simplex up -d --build
+# (needs GitHub release-download access from the Docker build network).
+#
+# Configuration: copy CODE/.env and fill it in (git-ignored, never committed).
+# On servers prefer real environment variables / CI-CD secrets over the file.
+services:
+  bot:
+    build:
+      context: .
+      dockerfile: CODE/Dockerfile
+    image: coo-assistant:latest
+    restart: unless-stopped
+    env_file:
+      - ./CODE/.env
+    environment:
+      # Default: the SimpleX CLI on the host. Override to ws://simplex:5225
+      # when running the `simplex` profile container below.
+      SIMPLEX_WS_URL: ${SIMPLEX_WS_URL:-ws://host.docker.internal:5225}
+      DATABASE_PATH: /data/coo.db
+      # Set if the host /tmp is a small tmpfs (audio files can be large):
+      # VOICEAI_TMPDIR: /data/tmp
+    volumes:
+      - coo-data:/data
+      # The SimpleX CLI runs on the HOST and saves received voice files to the
+      # host filesystem (~/Downloads). The bot container must see them at the
+      # SAME absolute path, otherwise transcription fails with
+      # FileNotFoundError [Errno 2] on the host path. Read-only mount.
+      - /Users/stefanodipuma:/Users/stefanodipuma:ro
+    extra_hosts:
+      # Linux hosts: resolve host.docker.internal to the host gateway.
+      # (Docker Desktop on macOS/Windows provides it natively.)
+      - "host.docker.internal:host-gateway"
+
+  # Optional: the SimpleX Chat CLI with the WebSocket API on :5225, in a
+  # container. Enable with: docker compose --profile simplex up -d
+  # Its profile (and the bot's contact address) lives in the simplex-data
+  # volume, so the address the team connects to survives redeploys.
+  simplex:
+    profiles: ["simplex"]
+    build:
+      context: ./docker
+      dockerfile: simplex.Dockerfile
+    image: coo-simplex-cli:latest
+    restart: unless-stopped
+    command: ["-d", "/data/coo-bot.db", "-p", "5225", "--user-display-name", "COO Assistant"]
+    volumes:
+      - simplex-data:/data
+
+volumes:
+  coo-data:      # SQLite state (coo.db) — survives redeploys
+  simplex-data:  # SimpleX CLI profile database

@@ -28,8 +28,15 @@ Spec: see "COO Task Management Tool - Revised Specification v3".
    API, contact onboarding (SimpleX contact <-> Trello member, persisted in
    SQLite), and `scripts/run_bot.py` wiring the real components end to end
    with an hourly reminder/expiry scheduler.
+7. Audio pipeline: voice messages are transcribed at the gateway with
+   **VoiceAI (GWDG Academic Cloud / SAIA, whisper-large-v3)** — `app/audio/
+   voiceai_stt.py`, injected as the `transcriber` hook. Additionally a daily
+   kDrive scan (`app/kdrive_watcher.py`) transcribes meeting recordings from
+   `LINKtoAUDIOFILES` (diarization on) and files the tasks on Trello.
+   Mistral is used for the **LLM only** (text orchestration), never for
+   speech-to-text.
 
-Not yet: Whisper audio, Trello webhooks, kDrive archive.
+Not yet: Trello webhooks.
 
 ## Layout
 
@@ -48,10 +55,17 @@ Not yet: Whisper audio, Trello webhooks, kDrive archive.
         simplex.py          SimpleX Chat CLI WebSocket client: receive chat
                             events, send replies, reconnect on drop
         onboarding.py       SimpleX contact <-> Trello member mapping
+      audio/
+        voiceai_stt.py      VoiceAISTT: speech-to-text via GWDG Academic
+                            Cloud / SAIA (whisper-large-v3), ffmpeg format
+                            filter, diarization for meeting recordings
       confirm/
         pending.py          save / pop / expire / reminders / cancel
       trello/
         client.py           TrelloClient (REST API wrapper)
+      kdrive.py             KDriveClient: Infomaniak kDrive API (list/download/rename)
+      kdrive_watcher.py     daily scan of LINKtoAUDIOFILES: transcribe new audio
+                            files (VoiceAI, diarization on), rename to TRANSCRIBED_*
       notify/
         builder.py          render_confirmation / result / reminder / cancelled
     scripts/
@@ -125,8 +139,17 @@ the real services: Mistral LLM + real Trello board via the scripts in
     TRELLO_BOARD_SANDBOX_ID                  # sandbox board used by scripts/*_test.py;
                                              # the bot itself (run_bot.py) runs on
                                              # TRELLO_BOARD_ID
-    # Mistral LLM
+    # Mistral LLM (text orchestration only — NOT speech-to-text)
     MISTRAL_API_KEY, MISTRAL_MODEL
+    # VoiceAI speech-to-text (GWDG Academic Cloud / SAIA, whisper-large-v3)
+    VOICEAI, VOICEAI_MODEL                   # VOICEAI_MODEL default whisper-large-v3
+    VOICEAI_DIARIZE                          # fallback; files infer it from source
+    VOICEAI_PROMPT                           # optional transcriber prompt override
+    VOICEAI_TMPDIR                           # optional scratch dir for audio downloads
+    # Daily kDrive audio pipeline
+    LINKtoAUDIOFILES                         # kDrive folder URL polled daily
+    INFOMANIAK_TOKEN                         # Infomaniak API token (drive scope)
+    KDRIVE_POLL_HOUR                         # hour of the daily scan (default 18)
     # SimpleX gateway (used by scripts/run_bot.py)
     SIMPLEX_WS_URL                           # default ws://127.0.0.1:5225
     # Storage, timezone and pending lifecycle (spec 5.1)

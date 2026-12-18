@@ -61,7 +61,8 @@ async def main_async() -> None:
     stt = VoiceAISTT(api_key=settings.voiceai_api_key,
                      model=settings.voiceai_model,
                      diarize=settings.voiceai_diarize,
-                     prompt=settings.voiceai_prompt or None)
+                     prompt=settings.voiceai_prompt or None,
+                     delete_after=settings.voiceai_delete_after)
     pending = PendingService(db, settings)
     gateway = SimpleXGateway(settings.simplex_ws_url)
 

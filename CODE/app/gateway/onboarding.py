@@ -152,7 +152,7 @@ class Onboarding:
         self._awaiting_confirm.pop(user_id, None)
         self._awaiting_name.discard(user_id)
         await self.gateway.send(
-            user_id, f"Thanks, {candidate.full_name}. You can give me cards now.")
+            user_id, f"Thanks, {candidate.full_name}. You can give me tasks now.")
 
     # -- matching ----------------------------------------------------------------
     def _candidates(self, text: str,

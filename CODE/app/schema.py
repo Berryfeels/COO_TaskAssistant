@@ -17,6 +17,7 @@ class Action(str, Enum):
     complete = "complete"
     move_date = "move_date"
     archive = "archive"
+    delete = "delete"
     add_list = "add_list"
     query = "query"
     chat = "chat"
@@ -24,7 +25,8 @@ class Action(str, Enum):
 
 
 WRITE_ACTIONS = {Action.add_card, Action.update, Action.complete,
-                 Action.move_date, Action.archive, Action.add_list}
+                 Action.move_date, Action.archive, Action.delete,
+                 Action.add_list}
 
 # Action names used before the add_card rename: still present in stored
 # pending rows and occasionally still emitted by the model.

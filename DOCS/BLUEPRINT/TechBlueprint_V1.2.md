@@ -111,8 +111,9 @@ A full mirror of the cards in SQLite (initial sync, webhook events, periodic res
 
 ### 2.5 Audio messages (voice) — implementation (V1.1)
 
-The LLM stays text-only: **transcription happens in the gateway, before the pipeline** (blueprint principle, section 1). Chain:
-
+The LLM stays text-only: **transcription happens in the gateway, before the pipeline** (blueprint principle, section 1). 
+Limits: 300 requests per day, 3 minutes per request
+Chain:
 ```
 newChatItems event (voice item)
   → SimpleXGateway._extract_media()        app/gateway/simplex.py   non-text directRcv items → (user_id, itemId, kind, {msgContent, file})

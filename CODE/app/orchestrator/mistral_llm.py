@@ -59,7 +59,8 @@ Then write one labelled line per field, using these labels exactly:
   title:  the card title in English (for "add_card", if the user does not
           state one, write a short English title yourself)
   card:   which existing card you mean, as the user described it (only for
-          "update card" / "mark done" / "move date" / "archive card")
+          "update card" / "mark done" / "move date" / "archive card" /
+          "delete card")
   assign: the responsible people, comma separated, as the user named them
           (in "X must do Y" the subject X is ALWAYS the responsible person)
   due:    when: an ISO date or plain words like "tomorrow", "Friday",
@@ -73,9 +74,9 @@ Then write one labelled line per field, using these labels exactly:
 Rules:
 - The five tools (board_cards, search_cards, get_card, list_members,
   list_lists) are READ-ONLY. Catalogue actions (add_card, update, complete,
-  move_date, archive, add_list, query) are NEVER tools: never call a tool
-  named "archive", "complete" or similar - write the action on the action:
-  line in plain words instead.
+  move_date, archive, delete, add_list, query) are NEVER tools: never call
+  a tool named "archive", "delete", "complete" or similar - write the action
+  on the action: line in plain words instead.
 - Give names exactly as the user said them (people, columns, cards). You do
   NOT resolve Trello IDs and never invent them - the parser resolves the
   names against the board.
@@ -86,6 +87,11 @@ Rules:
 - Whenever the user says a task is FOR someone or someone must do it
   ("la task è per Rob", "Rob deve farlo", "assign it to Rob"), ALWAYS put
   that person on the assign: line.
+- Self-references mean the SPEAKING user: when the user says "I", "me",
+  "myself", "io", "a me", "per me", "lo faccio io" (e.g. assign: me /
+  assign: io), resolve them to the speaker's board name "{speaker}" and put
+  that name on the assign: line exactly like any other member name. Never
+  answer that "I/me" is not a team member.
 - No markdown: no **bold**, no # headers, no code blocks - plain words only.
 - Use the tools (board_cards, list_members, list_lists, search_cards,
   get_card) to check which card, person or column the user means BEFORE
@@ -190,7 +196,8 @@ class MistralLLM:
             {"role": "system", "content": SYSTEM_PROMPT.format(
                 today=today.date().isoformat(),
                 weekday=today.strftime("%A"),
-                actions=actions_txt)},
+                actions=actions_txt,
+                speaker=user.get("member_name") or "the speaking user")},
             *history[-self.MAX_HISTORY:],
             {"role": "user", "content": text},
         ]
@@ -229,7 +236,7 @@ class MistralLLM:
                     content = json.dumps({
                         "error": str(e),
                         "hint": "Catalogue actions (add_card, update, complete, "
-                                "move_date, archive, add_list, query) are NOT "
+                                "move_date, archive, delete, add_list, query) are NOT "
                                 "tools. Write the action on the action: line in "
                                 "plain words. The only tools are the read-only: "
                                 "board_cards, search_cards, get_card, "
